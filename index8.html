@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f9;
+        }
+        header {
+            background-color: #007bff;
+            color: #fff;
+            padding: 1rem;
+            text-align: center;
+        }
+        .container {
+            padding: 20px;
+        }
+        h2 {
+            color: #333;
+        }
+        .section {
+            margin-bottom: 30px;
+            background: #fff;
+            padding: 15px;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        table th, table td {
+            padding: 10px;
+            text-align: left;
+            border: 1px solid #ddd;
+        }
+        table th {
+            background-color: #007bff;
+            color: white;
+        }
+        .alert {
+            color: red;
+            font-weight: bold;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            cursor: pointer;
+            border-radius: 3px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        ul {
+            list-style-type: none;
+            padding: 0;
+        }
+        ul li {
+            background: #fff;
+            margin-bottom: 10px;
+            padding: 10px;
+            border-radius: 5px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+        .navigation {
+            text-align: center;
+            margin-top: 20px;
+        }
+        .navigation button {
+            padding: 10px 20px;
+            margin: 0 10px;
+            background-color: #28a745;
+            border-radius: 5px;
+        }
+        .navigation button:hover {
+            background-color: #218838;
+        }
+        @media (max-width: 600px) {
+            table, .container {
+                padding: 10px;
+            }
+            table th, table td {
+                padding: 8px;
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Admin Dashboard</h1>
+    </header>
+    <div class="container">
+        <div class="section">
+            <h2>User Management</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>User ID</th>
+                        <th>Username</th>
+                        <th>Email</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="userTableBody">
+                    <tr>
+                        <td>1</td>
+                        <td>Mayank Sen</td>
+                        <td>mayanksen@gmail.com</td>
+                        <td>
+                            <button onclick="modifyUser(1)">Modify</button>
+                            <button onclick="deleteUser(1)">Delete</button>
+                            <button onclick="deactivateUser(1)">Deactivate</button>
+                        </td>
+                    </tr>
+                    <!-- Additional user rows can be added here -->
+                </tbody>
+            </table>
+            <div>
+                <h3>Add New User</h3>
+                <form id="addUserForm">
+                    <label for="username">Username:</label><br>
+                    <input type="text" id="username" name="username" required><br><br>
+                    <label for="email">Email:</label><br>
+                    <input type="email" id="email" name="email" required><br><br>
+                    <button type="button" onclick="addUser()">Add User</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>Device Status Overview</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Device ID</th>
+                        <th>Status</th>
+                        <th>Battery Level</th>
+                        <th>Moisture Level</th>
+                        <th>Temperature</th>
+                    </tr>
+                </thead>
+                <tbody id="deviceTableBody">
+                    <tr>
+                        <td>101</td>
+                        <td>Active</td>
+                        <td>80%</td>
+                        <td>45%</td>
+                        <td>22°C</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="section">
+            <h2>Alerts</h2>
+            <ul id="alertsList">
+                <li class="alert">Device 101: Low battery</li>
+            </ul>
+        </div>
+
+        <div class="navigation">
+            <button onclick="window.location.href='index7.html'">Back</button>
+            <button onclick="window.location.href='index9.html'">Next</button>
+        </div>
+    </div>
+
+    <script>
+        function modifyUser(userId) {
+            alert('Modify user with ID: ' + userId);
+        }
+
+        function deleteUser(userId) {
+            alert('Delete user with ID: ' + userId);
+        }
+
+        function deactivateUser(userId) {
+            alert('Deactivate user with ID: ' + userId);
+        }
+
+        function addUser() {
+            const username = document.getElementById('username').value;
+            const email = document.getElementById('email').value;
+            const userTableBody = document.getElementById('userTableBody');
+            
+            if (username && email) {
+                const newRow = userTableBody.insertRow();
+                const userId = userTableBody.rows.length; // Auto-increment user ID
+                newRow.innerHTML = `
+                    <td>${userId}</td>
+                    <td>${username}</td>
+                    <td>${email}</td>
+                    <td>
+                        <button onclick="modifyUser(${userId})">Modify</button>
+                        <button onclick="deleteUser(${userId})">Delete</button>
+                        <button onclick="deactivateUser(${userId})">Deactivate</button>
+                    </td>
+                `;
+                document.getElementById('addUserForm').reset(); // Reset form after adding
+            } else {
+                alert('Please fill in all fields');
+            }
+        }
+    </script>
+</body>
+</html>

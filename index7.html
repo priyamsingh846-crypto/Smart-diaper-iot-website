@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Report Generation Form</title>
+    
+    <!-- External Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .report-form {
+            background-color: #ffffff;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 400px;
+            box-sizing: border-box;
+        }
+
+        .report-form h2 {
+            text-align: center;
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .form-group select,
+        .form-group input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .form-group input[type="date"] {
+            font-family: inherit;
+        }
+
+        .generate-btn, .next-btn, .back-btn {
+            display: block;
+            width: 100%;
+            background-color: #4caf50;
+            color: white;
+            font-weight: bold;
+            padding: 10px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 10px;
+        }
+
+        .generate-btn:hover, .next-btn:hover, .back-btn:hover {
+            background-color: #45a049;
+        }
+
+        .next-btn {
+            background-color: #007bff;
+        }
+
+        .next-btn:hover {
+            background-color: #0056b3;
+        }
+
+        .back-btn {
+            background-color: #dc3545;
+        }
+
+        .back-btn:hover {
+            background-color: #c82333;
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 10px;
+            border-radius: 5px;
+            background-color: #e7f3e7;
+            border: 1px solid #d4e2d4;
+            display: none;
+        }
+
+        #download-options {
+            display: none;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 600px) {
+            .report-form {
+                width: 90%;
+                padding: 15px;
+            }
+
+            .generate-btn, .next-btn, .back-btn {
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="report-form">
+        <h2>Report Generation</h2>
+        <div class="form-group">
+            <label for="report-type">Report Type:</label>
+            <select id="report-type">
+                <option value="daily">Daily Report</option>
+                <option value="weekly">Weekly Report</option>
+                <option value="monthly">Monthly Report</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="start-date">Start Date:</label>
+            <input type="date" id="start-date">
+        </div>
+        <div class="form-group">
+            <label for="end-date">End Date:</label>
+            <input type="date" id="end-date">
+        </div>
+        <div class="form-group">
+            <label for="device-id">Device ID (Optional):</label>
+            <input type="text" id="device-id" placeholder="Enter Device ID">
+        </div>
+        <button class="generate-btn" onclick="generateReport()">Generate Report</button>
+
+        <div class="result" id="result"></div>
+
+        <div id="download-options">
+            <button class="generate-btn" onclick="downloadPDF()">Download PDF</button>
+            <button class="generate-btn" onclick="downloadExcel()">Download Excel</button>
+            <button class="generate-btn" onclick="downloadCSV()">Download CSV</button>
+        </div>
+
+        <button class="next-btn" onclick="location.href='index8.html'">Next</button>
+        <button class="back-btn" onclick="location.href='index6.html'">Back</button>
+    </div>
+
+    <script>
+        const userName = "Rishabh Chawla"; // Replace with dynamic user if needed
+        let generatedData = [];
+
+        function generateSyntheticData(startDate, endDate) {
+            const data = [];
+            const start = new Date(startDate);
+            const end = new Date(endDate);
+
+            for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+                data.push({
+                    date: d.toISOString().split('T')[0],
+                    temperature: (36 + Math.random() * 3).toFixed(2),
+                    humidity: (50 + Math.random() * 20).toFixed(2),
+                    status: Math.random() > 0.1 ? 'Normal' : 'Alert'
+                });
+            }
+
+            return data;
+        }
+
+        function generateReport() {
+            let reportType = document.getElementById('report-type').value;
+            let startDate = document.getElementById('start-date').value;
+            let endDate = document.getElementById('end-date').value;
+            const deviceId = document.getElementById('device-id').value || 'All Devices';
+
+            // Default: Last 3 months
+            if (!startDate || !endDate) {
+                const today = new Date();
+                endDate = today.toISOString().split('T')[0];
+                const pastDate = new Date();
+                pastDate.setMonth(pastDate.getMonth() - 3);
+                startDate = pastDate.toISOString().split('T')[0];
+            }
+
+            generatedData = generateSyntheticData(startDate, endDate);
+
+            const resultDiv = document.getElementById('result');
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = `
+                <p><strong>User:</strong> ${userName}</p>
+                <p><strong>Report Type:</strong> ${reportType}</p>
+                <p><strong>Start Date:</strong> ${startDate}</p>
+                <p><strong>End Date:</strong> ${endDate}</p>
+                <p><strong>Device ID:</strong> ${deviceId}</p>
+                <p><strong>Generated At:</strong> ${new Date().toLocaleString()}</p>
+                <p><strong>Status:</strong> Synthetic report generated!</p>
+            `;
+
+            document.getElementById('download-options').style.display = 'block';
+        }
+
+        function downloadCSV() {
+            let csv = "Date,Temperature,Humidity,Status\n";
+            generatedData.forEach(row => {
+                csv += `${row.date},${row.temperature},${row.humidity},${row.status}\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            triggerDownload(url, 'report.csv');
+        }
+
+        function downloadExcel() {
+            const ws = XLSX.utils.json_to_sheet(generatedData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Report");
+            XLSX.writeFile(wb, "report.xlsx");
+        }
+
+        async function downloadPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            doc.text(`Report for: ${userName}`, 10, 10);
+            doc.text(`Generated: ${new Date().toLocaleString()}`, 10, 20);
+
+            let y = 30;
+            doc.text("Date     Temp  Humidity  Status", 10, y);
+            y += 10;
+
+            generatedData.forEach(row => {
+                doc.text(`${row.date}   ${row.temperature}°C   ${row.humidity}%   ${row.status}`, 10, y);
+                y += 10;
+                if (y > 280) {
+                    doc.addPage();
+                    y = 10;
+                }
+            });
+
+            doc.save("report.pdf");
+        }
+
+        function triggerDownload(url, filename) {
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', filename);
+            link.click();
+        }
+    </script>
+</body>
+</html>

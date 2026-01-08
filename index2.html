@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Temp & Hum</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      margin: 0;
+      padding: 0;
+      background-color: #121212;
+      color: white;
+    }
+
+    .container {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      gap: 20px;
+    }
+
+    .bluetooth-status {
+      color: red;
+      font-size: 20px;
+    }
+
+    .title {
+      font-size: 30px;
+      color: cyan;
+    }
+
+    button {
+      font-size: 20px;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      width: 200px;
+    }
+
+    #connect-btn {
+      background-color: #007bff;
+      color: white;
+    }
+
+    #disconnect-btn {
+      background-color: red;
+      color: white;
+    }
+
+    #next-btn {
+      background-color: #28a745;
+      color: white;
+    }
+
+    .popup {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: white;
+      color: red;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+      z-index: 1000;
+      display: none;
+    }
+
+    .overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 999;
+      display: none;
+    }
+
+    .charts {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 30px;
+    }
+
+    canvas {
+      background: white;
+      border-radius: 50%;
+      padding: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Temp & Hum</h1>
+    <div id="status" class="bluetooth-status">Disconnected</div>
+
+    <div class="charts">
+      <div>
+        <p class="title">Temperature</p>
+        <canvas id="temperatureChart" width="200" height="200"></canvas>
+      </div>
+      <div>
+        <p class="title">Humidity</p>
+        <canvas id="humidityChart" width="200" height="200"></canvas>
+      </div>
+      <div>
+        <p class="title">Battery</p>
+        <canvas id="batteryChart" width="200" height="200"></canvas>
+      </div>
+    </div>
+
+    <button id="connect-btn">Connect</button>
+    <button id="disconnect-btn">Disconnect</button>
+    <button id="next-btn" onclick="navigateToNextPage()">Next</button>
+  </div>
+
+  <div class="popup" id="popup">
+    <p id="popup-text"></p>
+    <button onclick="closePopup()">Close</button>
+  </div>
+  <div class="overlay" id="overlay"></div>
+
+  <script>
+    let interval;
+
+    // Plugin for center text
+    const centerTextPlugin = {
+      id: 'centerText',
+      afterDraw(chart) {
+        const { width } = chart;
+        const { height } = chart;
+        const ctx = chart.ctx;
+        ctx.restore();
+
+        const fontSize = (height / 100).toFixed(2);
+        ctx.font = `${fontSize}em sans-serif`;
+        ctx.textBaseline = 'middle';
+
+        const text = chart.config.options.centerText || '';
+        const textX = Math.round((width - ctx.measureText(text).width) / 2);
+        const textY = height / 2;
+
+        ctx.fillStyle = 'black';
+        ctx.fillText(text, textX, textY);
+        ctx.save();
+      }
+    };
+
+    Chart.register(centerTextPlugin);
+
+    function getDoughnutConfig(label, value, color) {
+      return {
+        type: 'doughnut',
+        data: {
+          labels: [label, 'Remaining'],
+          datasets: [{
+            label: label,
+            data: [value, 100 - value],
+            backgroundColor: [color, '#ccc'],
+            borderWidth: 1
+          }]
+        },
+        options: {
+          cutout: '70%',
+          responsive: false,
+          plugins: {
+            tooltip: { enabled: false },
+            legend: { display: false }
+          },
+          centerText: `${value}%`
+        }
+      };
+    }
+
+    const temperatureCtx = document.getElementById('temperatureChart').getContext('2d');
+    const humidityCtx = document.getElementById('humidityChart').getContext('2d');
+    const batteryCtx = document.getElementById('batteryChart').getContext('2d');
+
+    const tempChart = new Chart(temperatureCtx, getDoughnutConfig("Temperature", 0, "orange"));
+    const humChart = new Chart(humidityCtx, getDoughnutConfig("Humidity", 0, "skyblue"));
+    const batteryChart = new Chart(batteryCtx, getDoughnutConfig("Battery", 0, "green"));
+
+    function updateCharts() {
+      const temp = Math.floor(Math.random() * 60);
+      const hum = Math.floor(Math.random() * 100);
+      const battery = Math.floor(Math.random() * 100);
+
+      updateChartData(tempChart, temp, temp + '°C');
+      updateChartData(humChart, hum, hum + '%');
+      updateChartData(batteryChart, battery, battery + '%');
+
+      if (temp > 40) showPopup("Temperature Alert: " + temp + "°C");
+      if (hum > 70) showPopup("Diaper is wet: Humidity " + hum + "%");
+      if (battery < 20) showPopup("Battery low: " + battery + "% - Please charge or change.");
+    }
+
+    function updateChartData(chart, value, centerText) {
+      chart.data.datasets[0].data = [value, 100 - value];
+      chart.options.centerText = centerText;
+      chart.update();
+    }
+
+    document.getElementById('connect-btn').addEventListener('click', () => {
+      clearInterval(interval);
+      interval = setInterval(updateCharts, 5000); // 10 seconds
+      document.getElementById('status').textContent = 'App connected to device';
+      document.getElementById('status').style.color = 'green';
+    });
+
+    document.getElementById('disconnect-btn').addEventListener('click', () => {
+      clearInterval(interval);
+      document.getElementById('status').textContent = 'App disconnected from device';
+      document.getElementById('status').style.color = 'red';
+      showPopup('App disconnected from device');
+    });
+
+    function showPopup(message) {
+      document.getElementById('popup-text').textContent = message;
+      document.getElementById('popup').style.display = 'block';
+      document.getElementById('overlay').style.display = 'block';
+    }
+
+    function closePopup() {
+      document.getElementById('popup').style.display = 'none';
+      document.getElementById('overlay').style.display = 'none';
+    }
+
+    function navigateToNextPage() {
+      window.location.href = 'index3.html';
+    }
+  </script>
+</body>
+</html>

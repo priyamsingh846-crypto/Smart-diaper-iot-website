@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Temp & Hum</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      margin: 0;
+      padding: 0;
+      background-color: #121212;
+      color: white;
+    }
+
+    .container {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      gap: 20px;
+    }
+
+    .bluetooth-status {
+      color: red;
+      font-size: 20px;
+    }
+
+    .title {
+      font-size: 30px;
+      color: cyan;
+    }
+
+    .data {
+      font-size: 50px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button {
+      font-size: 20px;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      width: 200px;
+    }
+
+    #connect-btn {
+      background-color: #007bff;
+      color: white;
+    }
+
+    #disconnect-btn {
+      background-color: red;
+      color: white;
+    }
+
+    #next-btn {
+      background-color: #28a745;
+      color: white;
+    }
+
+    .popup {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: white;
+      color: red;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+      z-index: 1000;
+      display: none;
+    }
+
+    .overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 999;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Temp & Hum</h1>
+    <div id="status" class="bluetooth-status">Disconnected</div>
+
+    <div>
+      <p class="title">Temperature</p>
+      <p id="temperature" class="data">--°C</p>
+    </div>
+    <div>
+      <p class="title">Humidity</p>
+      <p id="humidity" class="data">--%</p>
+    </div>
+    <div>
+      <p class="title">Battery</p>
+      <p id="battery" class="data">--%</p>
+    </div>
+
+    <button id="connect-btn">Connect</button>
+    <button id="disconnect-btn">Disconnect</button>
+    <button id="next-btn" onclick="navigateToNextPage()">Next</button>
+  </div>
+
+  <div class="popup" id="popup">
+    <p id="popup-text"></p>
+    <button onclick="closePopup()">Close</button>
+  </div>
+  <div class="overlay" id="overlay"></div>
+
+  <script>
+    let interval;
+
+    function getRandomValue(max) {
+      return Math.floor(Math.random() * max);
+    }
+
+    function updateValues() {
+      const temp = getRandomValue(60);
+      const hum = getRandomValue(100);
+      const battery = getRandomValue(100);
+
+      document.getElementById('temperature').textContent = temp + '°C';
+      document.getElementById('humidity').textContent = hum + '%';
+      document.getElementById('battery').textContent = battery + '%';
+
+      if (temp > 40) showPopup("Temperature Alert: " + temp + "°C");
+      if (hum > 70) showPopup("Diaper is wet: Humidity " + hum + "%");
+      if (battery < 20) showPopup("Battery low: " + battery + "% - Please charge or change.");
+    }
+
+    document.getElementById('connect-btn').addEventListener('click', () => {
+      clearInterval(interval);
+      interval = setInterval(updateValues, 5000);
+      updateValues(); // run once immediately
+      document.getElementById('status').textContent = 'App connected to device';
+      document.getElementById('status').style.color = 'green';
+    });
+
+    document.getElementById('disconnect-btn').addEventListener('click', () => {
+      clearInterval(interval);
+      document.getElementById('status').textContent = 'App disconnected from device';
+      document.getElementById('status').style.color = 'red';
+      showPopup('App disconnected from device');
+      document.getElementById('temperature').textContent = '--°C';
+      document.getElementById('humidity').textContent = '--%';
+      document.getElementById('battery').textContent = '--%';
+    });
+
+    function showPopup(message) {
+      document.getElementById('popup-text').textContent = message;
+      document.getElementById('popup').style.display = 'block';
+      document.getElementById('overlay').style.display = 'block';
+    }
+
+    function closePopup() {
+      document.getElementById('popup').style.display = 'none';
+      document.getElementById('overlay').style.display = 'none';
+    }
+
+    function navigateToNextPage() {
+      window.location.href = 'index4.html';
+    }
+  </script>
+</body>
+</html>

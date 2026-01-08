@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Data Monitoring Form</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f4f4f9;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      flex-direction: column;
+    }
+
+    .form-container {
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+      width: 100%;
+      max-width: 400px;
+    }
+
+    .form-container h2 {
+      text-align: center;
+      color: #333;
+    }
+
+    .form-group {
+      margin-bottom: 15px;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 5px;
+      color: #555;
+    }
+
+    .form-group input,
+    .form-group textarea {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      resize: none;
+    }
+
+    .thresholds {
+      margin-top: 20px;
+    }
+
+    .thresholds label {
+      display: inline-block;
+      margin-right: 5px;
+    }
+
+    .buttons-container {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      margin-top: 20px;
+      gap: 10px;
+    }
+
+    .buttons-container button {
+      padding: 10px 20px;
+      background-color: #4CAF50;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      flex: 1;
+    }
+
+    .buttons-container button:disabled {
+      background-color: #ccc;
+    }
+
+    @media (max-width: 600px) {
+      .form-container {
+        width: 90%;
+      }
+
+      .buttons-container button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="form-container">
+    <h2>Data Monitoring Form</h2>
+
+    <div class="form-group">
+      <label for="device-id">Device ID:</label>
+      <input type="text" id="device-id" readonly value="1234-ABCD">
+    </div>
+
+    <div class="form-group">
+      <label for="temperature">Temperature (°C):</label>
+      <input type="number" id="temperature" readonly>
+    </div>
+
+    <div class="form-group">
+      <label for="moisture-level">Moisture Level (%):</label>
+      <input type="number" id="moisture-level" readonly>
+    </div>
+
+    <div class="form-group">
+      <label for="battery-level">Battery Level (%):</label>
+      <input type="number" id="battery-level" readonly>
+    </div>
+
+    <div class="form-group">
+      <label for="alerts">Alerts:</label>
+      <textarea id="alerts" readonly></textarea>
+    </div>
+
+    <div class="thresholds">
+      <h4>Set Thresholds</h4>
+      <label>Temp (Max): <input type="number" id="temp-threshold" value="38"></label>
+      <label>Moisture (Max): <input type="number" id="moisture-threshold" value="80"></label>
+    </div>
+
+    <div class="buttons-container">
+      <button id="backButton" onclick="goBack()">Back</button>
+      <button onclick="generatePDF()">Download Report</button>
+      <button id="nextButton" onclick="goNext()">Next</button>
+    </div>
+  </div>
+
+  <script>
+    function goBack() {
+      window.location.href = 'index4.html';
+    }
+
+    function goNext() {
+      window.location.href = 'index6.html';
+    }
+
+    function updateLiveData() {
+      const tempThreshold = parseFloat(document.getElementById('temp-threshold').value);
+      const moistureThreshold = parseFloat(document.getElementById('moisture-threshold').value);
+
+      const temperature = (Math.random() * 6 + 35).toFixed(1); // 35 - 41
+      const moisture = Math.floor(Math.random() * 50 + 50); // 50 - 100
+      const battery = Math.floor(Math.random() * 100); // 0 - 100
+
+      document.getElementById('temperature').value = temperature;
+      document.getElementById('moisture-level').value = moisture;
+      document.getElementById('battery-level').value = battery;
+
+      let alerts = [];
+      if (temperature > tempThreshold) alerts.push("High Temperature");
+      if (moisture > moistureThreshold) alerts.push("Moisture too High");
+      if (battery < 20) alerts.push("Low Battery");
+
+      document.getElementById('alerts').value = alerts.length ? alerts.join(', ') : "No alerts";
+    }
+
+    // Auto-update every 5 seconds
+    setInterval(updateLiveData, 5000);
+    updateLiveData(); // Initial call
+
+    async function generatePDF() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+
+      const userName = "Rishabh Chawla";
+      const now = new Date();
+      const dateTime = now.toLocaleString();
+
+      doc.setFontSize(16);
+      doc.text("Device Configuration Report", 105, 15, { align: "center" });
+
+      doc.setFontSize(12);
+      doc.text(`User: ${userName}`, 15, 25);
+      doc.text(`Date: ${dateTime}`, 15, 32);
+
+      const headers = ["S.No", "Device ID", "Temp (°C)", "Moisture (%)", "Battery (%)", "Alerts"];
+      const startY = 40;
+      let y = startY;
+
+      doc.setFontSize(10);
+      doc.setFillColor(230, 230, 230);
+      doc.rect(10, y, 190, 10, 'F');
+      headers.forEach((h, i) => {
+        doc.text(h, 12 + i * 30, y + 7);
+      });
+
+      y += 12;
+
+      for (let i = 1; i <= 100; i++) {
+        const temp = (Math.random() * 6 + 35).toFixed(1);
+        const moisture = Math.floor(Math.random() * 50 + 50);
+        const battery = Math.floor(Math.random() * 100);
+        let alert = "";
+        if (temp > 38) alert += "High Temp ";
+        if (moisture > 80) alert += "Wet ";
+        if (battery < 20) alert += "Low Battery";
+
+        const row = [i.toString(), "1234-ABCD", temp, moisture.toString(), battery.toString(), alert || "No alerts"];
+        row.forEach((cell, j) => {
+          doc.text(cell, 12 + j * 30, y);
+        });
+
+        y += 8;
+        if (y > 280) {
+          doc.addPage();
+          y = 20;
+        }
+      }
+
+      doc.save(`Device_Report_${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}.pdf`);
+    }
+  </script>
+</body>
+</html>

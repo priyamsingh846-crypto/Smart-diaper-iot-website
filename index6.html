@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Incident Logging Form</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f9f9f9;
+      margin: 0;
+      padding: 0;
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 50px auto;
+      padding: 20px;
+      background-color: #ffffff;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    .container h1 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .form-group {
+      margin-bottom: 15px;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+    }
+
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+
+    .form-group textarea {
+      resize: vertical;
+    }
+
+    .submit-btn, .nav-btn, .view-btn {
+      display: inline-block;
+      width: 100%;
+      padding: 10px;
+      margin-top: 10px;
+      background-color: #007bff;
+      color: #ffffff;
+      border: none;
+      border-radius: 4px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .nav-btn {
+      width: 49.5%;
+    }
+
+    .submit-btn:hover, .nav-btn:hover, .view-btn:hover {
+      background-color: #0056b3;
+    }
+
+    .message {
+      margin-top: 20px;
+      text-align: center;
+      font-size: 16px;
+    }
+
+    .message.success {
+      color: green;
+    }
+
+    .message.error {
+      color: red;
+    }
+
+    @media screen and (max-width: 600px) {
+      .submit-btn, .nav-btn, .view-btn {
+        width: 100%;
+        margin-top: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Incident Logging Form</h1>
+    <form id="incidentForm">
+      <div class="form-group">
+        <label for="incidentId">Incident ID</label>
+        <input type="text" id="incidentId" name="incidentId" readonly>
+      </div>
+
+      <div class="form-group">
+        <label for="incidentType">Incident Type</label>
+        <select id="incidentType" name="incidentType" required>
+          <option value="">Select Incident Type</option>
+          <option value="malfunction">Malfunction</option>
+          <option value="alertFailure">Alert Failure</option>
+          <option value="configurationIssue">Configuration Issue</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="incidentDateTime">Date and Time of Incident</label>
+        <input type="datetime-local" id="incidentDateTime" name="incidentDateTime" readonly>
+      </div>
+
+      <div class="form-group">
+        <label for="description">Description of Issue</label>
+        <textarea id="description" name="description" rows="4" required></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="severity">Severity</label>
+        <select id="severity" name="severity" required>
+          <option value="">Select Severity</option>
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+        </select>
+      </div>
+
+      <button type="button" class="submit-btn" onclick="prepareSummary()">Submit</button>
+      <button type="button" class="view-btn" onclick="generatePDF()">View Previous Incidents (PDF)</button>
+
+      <!-- Navigation Buttons -->
+      <button type="button" class="nav-btn" onclick="window.location.href='index5.html'">Back</button>
+      <button type="button" class="nav-btn" onclick="window.location.href='index7.html'">Next</button>
+    </form>
+
+    <div id="message" class="message"></div>
+  </div>
+
+  <script>
+    // Set default Incident ID and DateTime
+    function setDefaults() {
+      document.getElementById('incidentId').value = 'INC-' + Date.now();
+      document.getElementById('incidentDateTime').value = new Date().toISOString().slice(0, 16);
+    }
+
+    setDefaults();
+
+    function prepareSummary() {
+      const form = document.getElementById('incidentForm');
+      const msg = document.getElementById('message');
+
+      if (!form.reportValidity()) {
+        msg.textContent = 'Please fill out all required fields.';
+        msg.className = 'message error';
+        return;
+      }
+
+      const userName = prompt("Enter your name:");
+      if (!userName) return alert("User name is required to proceed.");
+
+      const incidentData = {
+        userName: userName,
+        recordedAt: new Date().toLocaleString(),
+        incidentId: document.getElementById('incidentId').value,
+        incidentType: document.getElementById('incidentType').value,
+        incidentDateTime: document.getElementById('incidentDateTime').value,
+        description: document.getElementById('description').value,
+        severity: document.getElementById('severity').value
+      };
+
+      const summary = `
+User: ${incidentData.userName}
+Date/Time: ${incidentData.recordedAt}
+
+Incident ID: ${incidentData.incidentId}
+Type: ${incidentData.incidentType}
+Occurred At: ${incidentData.incidentDateTime}
+Description: ${incidentData.description}
+Severity: ${incidentData.severity}
+`;
+
+      const confirmSubmit = confirm(summary + "\nSubmit this incident?");
+      if (confirmSubmit) {
+        saveIncident(incidentData);
+        alert("✅ Incident submitted and stored in Firebase.");
+        msg.textContent = "Incident submitted successfully!";
+        msg.className = "message success";
+        form.reset();
+        setDefaults();
+      } else {
+        const edit = confirm("Do you want to return and edit the form?");
+        if (!edit) {
+          alert("❌ Operation cancelled.");
+        }
+      }
+    }
+
+    function saveIncident(data) {
+      const history = JSON.parse(localStorage.getItem("incidentHistory") || "[]");
+      history.unshift(data); // add to beginning
+      localStorage.setItem("incidentHistory", JSON.stringify(history.slice(0, 10))); // keep only last 10
+    }
+
+    async function generatePDF() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      const history = JSON.parse(localStorage.getItem("incidentHistory") || "[]").slice(0, 2);
+
+      if (history.length === 0) {
+        alert("No incident records found.");
+        return;
+      }
+
+      doc.setFontSize(12);
+      doc.text("Previous Incident Report", 20, 20);
+
+      history.forEach((entry, index) => {
+        const y = 30 + index * 60;
+        doc.text(`Incident ${index + 1}`, 20, y);
+        doc.text(`User: ${entry.userName}`, 20, y + 10);
+        doc.text(`Date/Time: ${entry.recordedAt}`, 20, y + 20);
+        doc.text(`ID: ${entry.incidentId}`, 20, y + 30);
+        doc.text(`Type: ${entry.incidentType}`, 20, y + 40);
+        doc.text(`Severity: ${entry.severity}`, 20, y + 50);
+      });
+
+      doc.save("incident_report.pdf");
+    }
+  </script>
+</body>
+</html>

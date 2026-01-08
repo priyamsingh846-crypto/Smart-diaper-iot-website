@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Device Configuration Form</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #f7f7f7;
+    }
+    .container {
+      max-width: 600px;
+      margin: 50px auto;
+      background: #fff;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+    h2 {
+      text-align: center;
+      color: #333;
+    }
+    label {
+      display: block;
+      margin: 10px 0 5px;
+      font-weight: bold;
+    }
+    input[type="text"], select {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 15px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+    input[type="checkbox"] {
+      margin-right: 10px;
+    }
+    .checkbox-group {
+      margin-bottom: 15px;
+    }
+    .button-group {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    button {
+      flex: 1;
+      padding: 10px;
+      background-color: #007BFF;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #0056b3;
+    }
+    @media (max-width: 768px) {
+      .container {
+        margin: 20px;
+        padding: 15px;
+      }
+      button {
+        font-size: 14px;
+        padding: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Device Configuration Form</h2>
+    <form id="deviceConfigForm">
+      <label for="deviceId">Device ID:</label>
+      <input type="text" id="deviceId" name="deviceId" value="12345678" readonly>
+
+      <label for="sensorType">Sensor Type:</label>
+      <select id="sensorType" name="sensorType">
+        <option value="temperature">Temperature</option>
+        <option value="moisture">Moisture Level</option>
+        <option value="both">Both</option>
+      </select>
+
+      <label>Notification Settings:</label>
+      <div class="checkbox-group">
+        <input type="checkbox" id="notifyMoisture" name="notification" value="moisture">
+        <label for="notifyMoisture">Moisture Alerts</label><br>
+
+        <input type="checkbox" id="notifyTemperature" name="notification" value="temperature">
+        <label for="notifyTemperature">Temperature Alerts</label><br>
+
+        <input type="checkbox" id="notifyBattery" name="notification" value="battery">
+        <label for="notifyBattery">Battery Alerts</label>
+      </div>
+
+      <label for="batteryMonitoring">Battery Level Monitoring:</label>
+      <input type="checkbox" id="batteryMonitoring" name="batteryMonitoring">
+
+      <div class="button-group">
+        <button type="button" id="backPage">Back</button>
+        <button type="button" id="saveSettings">Save Settings</button>
+        <button type="button" id="nextPage">Next</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    function delay(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    async function showSequentialAlerts(formData) {
+      const messages = [];
+
+      messages.push(`Device ID: ${formData.deviceId}`);
+      messages.push(`Sensor Type: ${formData.sensorType}`);
+
+      if (formData.notifications.moisture) messages.push("Moisture Alert is enabled");
+      if (formData.notifications.temperature) messages.push("Temperature Alert is enabled");
+      if (formData.notifications.battery) messages.push("Battery Alert is enabled");
+
+      messages.push(`Battery Monitoring: ${formData.batteryMonitoring ? "Enabled" : "Disabled"}`);
+
+      for (let i = 0; i < messages.length; i++) {
+        await delay(800);
+        alert(messages[i]);
+      }
+
+      const userName = prompt("Please enter your name to continue:");
+      const date = new Date();
+      const dateTime = date.toLocaleString();
+
+      const summary =
+        `Confirmation Summary:\n\n` +
+        `User: ${userName}\n` +
+        `Date & Time: ${dateTime}\n\n` +
+        `Device ID: ${formData.deviceId}\n` +
+        `Sensor Type: ${formData.sensorType}\n` +
+        `Notifications:\n` +
+        ` - Moisture: ${formData.notifications.moisture}\n` +
+        ` - Temperature: ${formData.notifications.temperature}\n` +
+        ` - Battery: ${formData.notifications.battery}\n` +
+        `Battery Monitoring: ${formData.batteryMonitoring}\n\n` +
+        `Do you want to Save, Edit, or Cancel?`;
+
+      const choice = confirm(summary + "\n\nClick OK to Save, Cancel to Edit.");
+      
+      if (choice) {
+        // Simulate saving to Firebase
+        console.log("Saving to Firebase:", {
+          ...formData,
+          userName,
+          dateTime
+        });
+        alert("✅ Settings saved to Firebase!");
+      } else {
+        const editConfirm = confirm("Do you want to return to the form to edit?");
+        if (!editConfirm) {
+          alert("❌ Operation canceled.");
+        }
+      }
+    }
+
+    document.getElementById('saveSettings').addEventListener('click', async function () {
+      const formData = {
+        deviceId: document.getElementById('deviceId').value,
+        sensorType: document.getElementById('sensorType').value,
+        notifications: {
+          moisture: document.getElementById('notifyMoisture').checked,
+          temperature: document.getElementById('notifyTemperature').checked,
+          battery: document.getElementById('notifyBattery').checked,
+        },
+        batteryMonitoring: document.getElementById('batteryMonitoring').checked,
+      };
+
+      await showSequentialAlerts(formData);
+    });
+
+    document.getElementById('nextPage').addEventListener('click', function () {
+      window.location.href = 'index5.html';
+    });
+
+    document.getElementById('backPage').addEventListener('click', function () {
+      window.location.href = 'index3.html';
+    });
+  </script>
+</body>
+</html>

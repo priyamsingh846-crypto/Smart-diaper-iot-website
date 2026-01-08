@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Feedback Form</title>
+  <style>
+    /* --- Styles (same as before, with modal improvements) --- */
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f9f9f9;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    .feedback-form {
+      background-color: #ffffff;
+      border-radius: 10px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      padding: 20px;
+      width: 100%;
+      max-width: 400px;
+    }
+    .feedback-form h2 {
+      margin-bottom: 20px;
+      text-align: center;
+      color: #333;
+    }
+    .form-group {
+      margin-bottom: 15px;
+    }
+    .form-group label {
+      display: block;
+      margin-bottom: 5px;
+      color: #555;
+    }
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      padding: 10px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+      box-sizing: border-box;
+    }
+    .form-group textarea {
+      height: 100px;
+      resize: none;
+    }
+    .rating {
+      display: flex;
+      justify-content: space-between;
+    }
+    .submit-button,
+    .back-button,
+    .download-button,
+    .download-all-button {
+      background-color: #007bff;
+      color: #fff;
+      border: none;
+      padding: 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 10px;
+    }
+    .submit-button:hover,
+    .back-button:hover,
+    .download-button:hover,
+    .download-all-button:hover {
+      background-color: #0056b3;
+    }
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      overflow: auto;
+      background-color: rgba(0, 0, 0, 0.5);
+    }
+    .modal-content {
+      background-color: #fff;
+      margin: 10% auto;
+      padding: 20px;
+      width: 90%;
+      max-width: 500px;
+      border-radius: 10px;
+    }
+    .modal-buttons {
+      display: flex;
+      justify-content: space-between;
+    }
+    .modal-buttons button {
+      flex: 1;
+      margin: 10px 5px 0 5px;
+    }
+  </style>
+</head>
+<body>
+  <form class="feedback-form" id="feedbackForm">
+    <h2>Feedback Form</h2>
+    <div class="form-group">
+      <label for="userId">User ID</label>
+      <input type="text" id="userId" name="userId" value="User12345" readonly>
+    </div>
+    <div class="form-group">
+      <label for="feedbackType">Feedback Type</label>
+      <select id="feedbackType" required>
+        <option value="">Select an option</option>
+        <option value="general">General Feedback</option>
+        <option value="technical">Technical Issue</option>
+        <option value="feature">Feature Request</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="comments">Comments</label>
+      <textarea id="comments" placeholder="Enter your feedback..." required></textarea>
+    </div>
+    <div class="form-group">
+      <label>Rating</label>
+      <div class="rating">
+        <label><input type="radio" name="rating" value="1" required>1</label>
+        <label><input type="radio" name="rating" value="2">2</label>
+        <label><input type="radio" name="rating" value="3">3</label>
+        <label><input type="radio" name="rating" value="4">4</label>
+        <label><input type="radio" name="rating" value="5">5</label>
+      </div>
+    </div>
+    <button type="submit" class="submit-button">Submit</button>
+    <button type="button" class="back-button" id="backButton">Back</button>
+    <button type="button" class="download-button" id="downloadFeedback">Download Feedback Report</button>
+    <button type="button" class="download-all-button" id="downloadAllReports">Download All Reports</button>
+  </form>
+
+  <!-- Modal -->
+  <div class="modal" id="previewModal">
+    <div class="modal-content">
+      <h3>Confirm Feedback</h3>
+      <div id="previewContent"></div>
+      <div class="modal-buttons">
+        <button id="confirmSubmit">Save</button>
+        <button id="editFeedback">Edit</button>
+        <button id="cancelPreview">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore-compat.js"></script>
+  <!-- jsPDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <!-- SheetJS -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+  <script>
+    // Firebase config
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_AUTH_DOMAIN",
+      projectId: "YOUR_PROJECT_ID",
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    const feedbackForm = document.getElementById("feedbackForm");
+    const previewModal = document.getElementById("previewModal");
+    const previewContent = document.getElementById("previewContent");
+    const confirmSubmit = document.getElementById("confirmSubmit");
+    const editFeedback = document.getElementById("editFeedback");
+    const cancelPreview = document.getElementById("cancelPreview");
+    const backButton = document.getElementById("backButton");
+    const downloadFeedback = document.getElementById("downloadFeedback");
+    const downloadAllReports = document.getElementById("downloadAllReports");
+
+    let feedbackData = {};
+
+    feedbackForm.addEventListener("submit", function(e) {
+      e.preventDefault();
+
+      const userId = document.getElementById("userId").value;
+      const feedbackType = document.getElementById("feedbackType").value;
+      const comments = document.getElementById("comments").value;
+      const rating = document.querySelector("input[name='rating']:checked").value;
+      const timestamp = new Date().toLocaleString();
+
+      feedbackData = { userId, feedbackType, comments, rating, timestamp };
+
+      previewContent.innerHTML = `
+        <p><strong>User ID:</strong> ${userId}</p>
+        <p><strong>Type:</strong> ${feedbackType}</p>
+        <p><strong>Comments:</strong> ${comments}</p>
+        <p><strong>Rating:</strong> ${rating}</p>
+        <p><strong>Date & Time:</strong> ${timestamp}</p>
+      `;
+      previewModal.style.display = "block";
+    });
+
+    confirmSubmit.addEventListener("click", () => {
+      db.collection("feedbacks").add(feedbackData)
+        .then(() => {
+          alert("Feedback submitted.");
+          console.log("Feedback saved:", feedbackData);
+          feedbackForm.reset();
+          previewModal.style.display = "none";
+        })
+        .catch((err) => {
+          alert("Error saving feedback: " + err.message);
+          console.error("Firestore error:", err);
+        });
+    });
+
+    editFeedback.addEventListener("click", () => {
+      previewModal.style.display = "none";
+    });
+
+    cancelPreview.addEventListener("click", () => {
+      previewModal.style.display = "none";
+    });
+
+    backButton.addEventListener("click", () => {
+      window.location.href = "index8.html";
+    });
+
+    document.body.addEventListener("touchstart", (e) => {
+      touchStartX = e.changedTouches[0].screenX;
+    });
+
+    document.body.addEventListener("touchend", (e) => {
+      if (touchStartX - e.changedTouches[0].screenX > 100) {
+        window.location.href = "index8.html";
+      }
+    });
+
+    downloadFeedback.addEventListener("click", async () => {
+      try {
+        const snapshot = await db.collection("feedbacks")
+          .where("userId", "==", "User12345")
+          .get();
+
+        if (snapshot.empty) {
+          alert("No feedback entries found.");
+          return;
+        }
+
+        const feedbacks = snapshot.docs.map(doc => doc.data());
+
+        const csvContent = [
+          "UserID,Type,Comments,Rating,Timestamp",
+          ...feedbacks.map(f => [
+            f.userId,
+            f.feedbackType,
+            `"${f.comments.replace(/"/g, '""')}"`,
+            f.rating,
+            f.timestamp
+          ].join(","))
+        ].join("\n");
+
+        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "feedback_report.csv";
+        document.body.appendChild(link); // Required for Firefox
+        link.click();
+        document.body.removeChild(link);
+      } catch (err) {
+        alert("Error generating report: " + err.message);
+        console.error("CSV download error:", err);
+      }
+    });
+
+    downloadAllReports.addEventListener("click", () => {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      const reports = [
+        "Temperature Report: 24°C",
+        "Humidity Report: 55%",
+        "Battery Report: 85%",
+        "Device Config: Auto mode, threshold 70%",
+        "Data Monitoring: Logs available",
+        "Incident Log: No incidents",
+        "Admin Report: All systems active",
+        "Feedback Report: Positive feedback logged"
+      ];
+
+      doc.setFontSize(14);
+      doc.text("Full User Report", 20, 20);
+      doc.setFontSize(10);
+      doc.text(`User: User12345`, 20, 30);
+      doc.text(`Date: ${new Date().toLocaleString()}`, 20, 36);
+
+      let y = 50;
+      reports.forEach((line, i) => {
+        doc.text(`${i + 1}. ${line}`, 20, y);
+        y += 10;
+      });
+
+      doc.save(`User12345_Full_Report.pdf`);
+    });
+  </script>
+</body>
+</html>
